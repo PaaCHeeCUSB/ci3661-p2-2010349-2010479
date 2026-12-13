@@ -17,23 +17,5 @@
 :- op(950, xfy, y).
 :- op(960, xfy, o).
 
-% ------------------------------------------------- 3.1 Núcleo
-% compatibles(?A, ?B)
-% terna(?M, ?P, ?B)
-% mundo_chiquito/0
-% puentes(+M, +B, -Ps)
-
-% ------------------------------------------------- 3.2 Búsqueda (BFS)
-% cadena_minima(+X, +Y, -Cadena)
-
-% ------------------------------------------------- 3.3 Validación
-% errores_mazo(-Es)
-% mazo_valido/0
-
-% ------------------------------------------------- 3.4 Archivo de mazo
-% cargar_mazo(+Archivo)
-% guardar_mazo(+Archivo)
-
-% ------------------------------------------------- 3.5 Consultas y DCG
-% cartas(+Cond, -L)
-% leer_consulta(+Texto, -Consulta)
+% ------------------------------------------------- Carga de módulos
+:- ensure_loaded(nucleo).
