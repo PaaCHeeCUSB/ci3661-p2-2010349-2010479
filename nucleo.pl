@@ -1,55 +1,57 @@
-% =====================================================================
-%  CI-3661 — Proyecto 2: Mundo Chiquito en Prolog (Sep–Dic 2026)
-%  Módulo: nucleo.pl — Reglas núcleo de Mundo Chiquito
-%  Autor: Ángel Pacheco C. (20-10479)
-% =====================================================================
+% Predicados del núcleo de Mundo Chiquito
+
 :- encoding(utf8).
 
-% ------------------------------------------------- 3.1 Núcleo
+% una_caracteristica_igual(+N1, +At1, +P1, +N2, +At2, +P2): exactamente una de las tres características coincide entre dos mostros.
+una_caracteristica_igual(N, At1, P1, N, At2, P2) :-
+    At1 \= At2,
+    P1 \= P2.
+una_caracteristica_igual(N1, At, P1, N2, At, P2) :-
+    N1 \= N2,
+    P1 \= P2.
+una_caracteristica_igual(N1, At1, P, N2, At2, P) :-
+    N1 \= N2,
+    At1 \= At2.
 
-% coincide(+V1, +V2, -N): N es 1 si V1 y V2 son iguales, 0 si son distintos.
-coincide(V, V, 1) :- !.  % Corte verde: las cláusulas son mutuamente excluyentes; solo elimina el choicepoint.
-coincide(V1, V2, 0) :- V1 \= V2.
-
-% compatibles(?A, ?B): los mostros A y B del catálogo son distintos y
-% comparten exactamente una característica (nivel, atributo o poder).
+% compatibles(?A, ?B): A y B son mostros distintos del catálogo que comparten exactamente una característica.
 compatibles(A, B) :-
     mostro(A, NA, AtA, PA),
     mostro(B, NB, AtB, PB),
     A \= B,
-    coincide(NA, NB, C1),
-    coincide(AtA, AtB, C2),
-    coincide(PA, PB, C3),
-    Total is C1 + C2 + C3,
-    Total =:= 1.
+    una_caracteristica_igual(NA, AtA, PA, NB, AtB, PB).
 
-% terna(?M, ?P, ?B): jugada válida de Mundo Chiquito donde M es un mostro
-% de la mano, P es un mostro del mazo compatible con M, y B es un mostro
-% del mazo compatible con P. Los conjuros nunca forman parte de una terna.
+% terna(?M, ?P, ?B): M es un mostro de la mano, P y B son mostros del mazo, y P sirve de puente entre M y B.
 terna(M, P, B) :-
     en_mano(M),
     mostro(M, _, _, _),
-    en_mazo(P, KP), KP > 0,
+    en_mazo(P, KP),
+    KP > 0,
     mostro(P, _, _, _),
     compatibles(M, P),
-    en_mazo(B, KB), KB > 0,
+    en_mazo(B, KB),
+    KB > 0,
     mostro(B, _, _, _),
     compatibles(P, B).
 
-% puentes(+M, +B, -Ps): Ps es la lista ordenada y sin repetidos de los
-% mostros del mazo que sirven de puente entre M y B (vacía si no hay).
+% puentes(+M, +B, -Ps): Ps es la lista ordenada sin repetidos de los mostros del mazo que sirven de puente entre M y B.
 puentes(M, B, Ps) :-
     findall(P,
-        ( en_mazo(P, K), K > 0,
+        ( en_mazo(P, K),
+          K > 0,
           mostro(P, _, _, _),
           compatibles(M, P),
           compatibles(P, B)
         ),
-        Ps0),
-    sort(Ps0, Ps).
+        Lista),
+    sort(Lista, Ps).
 
-% mundo_chiquito/0: imprime todas las ternas válidas, una por línea,
-% sin repetidos y en orden lexicográfico.
+% imprimir_lineas(+Lineas): imprime cada elemento de Lineas en una línea aparte.
+imprimir_lineas([]).
+imprimir_lineas([L | Ls]) :-
+    writeln(L),
+    imprimir_lineas(Ls).
+
+% mundo_chiquito/0: imprime todas las ternas válidas, una por línea, ordenadas y sin repetidos.
 mundo_chiquito :-
     findall(Linea,
         ( terna(M, P, B),
@@ -57,4 +59,4 @@ mundo_chiquito :-
         ),
         Lineas0),
     sort(Lineas0, Lineas),
-    maplist(writeln, Lineas).
+    imprimir_lineas(Lineas).
