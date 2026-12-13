@@ -19,3 +19,4 @@
 
 % ------------------------------------------------- Carga de módulos
 :- ensure_loaded(nucleo).
+:- ensure_loaded(busqueda).
