@@ -16,3 +16,5 @@
 % Módulos del proyecto
 :- ensure_loaded(nucleo).
 :- ensure_loaded(busqueda).
+:- ensure_loaded(archivo).
+:- ensure_loaded(validacion).
