@@ -42,3 +42,48 @@
 **Decisión:** Elegí la opción 2 en `busqueda.pl`. Cada vez que se expande `Actual`, se buscan con `findall/3` y `sort/2` todos los vecinos compatibles que no estén en `Visitados`, se anteponen al camino actual con `armar_caminos/3`, se agregan al final de la cola con `append/3` y se suman inmediatamente a `Visitados`. Al llegar a `Destino`, solo se invierte el camino con `reverse/2`.
 
 **Consecuencias:** Guardar el camino al revés permite leer el nodo actual y extenderlo en tiempo constante sin recorrer la lista. Llevar `Visitados` de forma global evita re-explorar nodos que ya fueron alcanzados a menor o igual distancia, lo que garantiza que la frontera se vacíe y la búsqueda siempre termine (aunque no haya camino) porque el catálogo es finito y cada mostro entra a la cola a lo sumo una vez. Lo único menos óptimo es el `append/3` sobre la cola, que en lugar de listas de diferencia es lineal en el tamaño de la frontera, pero para el tamaño de un catálogo de cartas es muy rápido y mucho más fácil de leer.
+
+---
+
+## D4. Recolección de todos los errores en `errores_mazo`
+**Autor:** Víctor Hernández (`20-10349`)
+
+**Contexto:** `errores_mazo/1` debe reunir todos los errores presentes en el catálogo, el mazo y la mano en una sola lista ordenada con `sort/2`, en lugar de detenerse al primer fallo. Además, varios errores (como `desconocida/1` o `atributo_invalido/2`) requieren negar la existencia de hechos.
+
+**Opciones:**
+1. Validar secuencialmente acumulando listas por tipo de error y concatenándolas con `append/3`.
+2. Definir un predicado no determinista `error_mazo/1` con una cláusula por cada regla de validación y recolectar todas sus soluciones con `findall/3` seguido de `sort/2`.
+
+**Decisión:** Elegí la opción 2 (`error_mazo/1` + `findall/3` + `sort/2` en `validacion.pl`).
+
+**Consecuencias:** Cada regla de validación queda declarativa, independiente y fácil de mantener. El uso de `sort/2` garantiza el orden exigido y elimina duplicados (por ejemplo, si una carta aparece repetida en el mazo o definida dos veces en el catálogo). En cuanto a la negación (`\+`), siempre se ligan primero las variables relevantes (`en_mazo(N, _)`, `en_mano(N)`, `mostro(N, _, V, _)`) antes de llamar a `\+ en_catalogo(N)` o `\+ atributo_valido(V)`; si se llamara a `\+` con `N` o `V` sin instanciar (negación insegura), `\+ en_catalogo(N)` fallaría apenas existiera cualquier carta en el catálogo y nunca reportaría cartas desconocidas.
+
+---
+
+## D5. Diseño de la DCG de consultas y precedencia de `no`, `y`, `o`
+**Autor:** Víctor Hernández (`20-10349`)
+
+**Contexto:** `leer_consulta/2` debe reconocer consultas en español con una DCG propia (sin `dcg/basics` ni `dcg/high_order`) y construir términos de condición con la precedencia exacta `no` (900) > `y` (950) > `o` (960).
+
+**Opciones:**
+1. Trabajar directamente sobre listas de códigos de caracteres con recursión por la izquierda (`expr_o --> expr_o, [o], expr_y`).
+2. Pre-tokenizar el string en minúsculas con `string_lower/2` y `split_string/4` a una lista de átomos/enteros, y estratificar la gramática en niveles (`expr_o` -> `expr_y` -> `expr_no` -> `cond_simple`) usando recursión por la derecha.
+
+**Decisión:** Elegí la opción 2 en `consultas.pl`.
+
+**Consecuencias:** La pre-tokenización resuelve de forma limpia mayúsculas, espacios extra y conversión de enteros (con un corte rojo documentado en `string_a_token/2`). La estratificación garantiza la precedencia `no > y > o` sin necesidad de paréntesis. Usar recursión por la izquierda en una DCG de Prolog provocaría un bucle infinito inmediato porque Prolog expande el primer no terminal antes de consumir tokens; la recursión por la derecha evita ese bucle y además coincide con la asociatividad `xfy` declarada en `op/3`.
+
+---
+
+## D6. Evaluación de condiciones y comparaciones sin sentido
+**Autor:** Víctor Hernández (`20-10349`)
+
+**Contexto:** `cartas/2` debe evaluar términos de condición formados por `=`, `\=`, `<`, `>`, `=<`, `>=`, `y`, `o`, `no`, pero una consulta podría contener comparaciones sin sentido como `atributo > luz`.
+
+**Opciones:**
+1. Usar `=..` y `call/N` directamente sobre el operador de comparación, dejando que SWI-Prolog lance un `type_error` si los argumentos no son numéricos.
+2. Escribir un intérprete explícito `cumple/4` con cláusulas por operador y validar `number(V), number(Val)` antes de las comparaciones aritméticas (`<`, `>`, `=<`, `>=`).
+
+**Decisión:** Elegí la opción 2 en `consultas.pl`.
+
+**Consecuencias:** El intérprete es más seguro, evita inyección de metas arbitrarias y hace que comparaciones sin sentido como `atributo > luz` fallen limpiamente (devolviendo `[]` en `cartas/2`) en lugar de abortar con una excepción.
