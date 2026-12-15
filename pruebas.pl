@@ -71,3 +71,79 @@ test(leer_puentes_y_cadena) :-
     leer_consulta("cadena de kyubey a walpurgis", Q2), Q2 == cadena(kyubey, walpurgis).
 
 :- end_tests(victor_consultas).
+
+% Pruebas de núcleo, búsqueda y mazo propio
+
+cadena_consecutiva([_]).
+cadena_consecutiva([A, B | Resto]) :-
+    compatibles(A, B),
+    cadena_consecutiva([B | Resto]).
+
+:- begin_tests(angel_nucleo, [setup(cargar_mazo('mazos/mitakihara.pl'))]).
+
+test(terna_con_copia_en_mazo, [nondet]) :-
+    terna(kyubey, mami, kyubey).
+
+test(terna_sin_copia_en_mazo_falla, fail) :-
+    terna(madoka, mami, madoka).
+
+test(terna_sin_conjuros, fail) :-
+    ( terna(_, mundo_chiquito, _)
+    ; terna(_, _, contrato)
+    ).
+
+test(puentes_vacio_y_ordenado) :-
+    puentes(madoka, homura, Ps1),
+    Ps1 == [mami],
+    puentes(walpurgis, kyubey, Ps2),
+    Ps2 == [].
+
+test(mundo_chiquito_sin_repetidos) :-
+    with_output_to(string(Salida), mundo_chiquito),
+    split_string(Salida, "\n", "", Lineas0),
+    exclude(==(""), Lineas0, Lineas),
+    sort(Lineas, UnicasOrdenadas),
+    Lineas == UnicasOrdenadas,
+    length(Lineas, 8).
+
+:- end_tests(angel_nucleo).
+
+:- begin_tests(angel_busqueda, [setup(cargar_mazo('mazos/mitakihara.pl'))]).
+
+test(cadena_trivial_e_inexistente) :-
+    cadena_minima(homura, homura, C),
+    C == [homura],
+    \+ cadena_minima(no_existe, no_existe, _).
+
+test(cadena_varios_saltos, [nondet]) :-
+    cadena_minima(kyubey, walpurgis, C),
+    C = [kyubey | _],
+    last(C, walpurgis),
+    cadena_consecutiva(C),
+    length(C, 4).
+
+test(cadena_sin_camino_termina, [
+    setup(assertz(user:mostro(aislado, 11, divino, 9950))),
+    cleanup(retract(user:mostro(aislado, 11, divino, 9950))),
+    fail
+]) :-
+    cadena_minima(madoka, aislado, _).
+
+:- end_tests(angel_busqueda).
+
+:- begin_tests(angel_mazo_propio).
+
+test(mazo_propio_valido_y_ternas, [nondet]) :-
+    cargar_mazo('mazos/mazo_propio.pl'),
+    mazo_valido,
+    errores_mazo([]),
+    findall(t(M, P, B), terna(M, P, B), Ts0),
+    sort(Ts0, Ts),
+    length(Ts, N),
+    N >= 6,
+    cadena_minima(ignis, eclipse, C),
+    C = [ignis | _],
+    last(C, eclipse),
+    cadena_consecutiva(C).
+
+:- end_tests(angel_mazo_propio).
