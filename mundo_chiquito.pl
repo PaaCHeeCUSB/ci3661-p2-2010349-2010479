@@ -18,3 +18,4 @@
 :- ensure_loaded(busqueda).
 :- ensure_loaded(archivo).
 :- ensure_loaded(validacion).
+:- ensure_loaded(consultas).
