@@ -141,9 +141,9 @@ test(mazo_propio_valido_y_ternas, [nondet]) :-
     sort(Ts0, Ts),
     length(Ts, N),
     N >= 6,
-    cadena_minima(ignis, eclipse, C),
-    C = [ignis | _],
-    last(C, eclipse),
+    cadena_minima(estudiante_trasnochado, flavo_supremo, C),
+    C = [estudiante_trasnochado | _],
+    last(C, flavo_supremo),
     cadena_consecutiva(C).
 
 :- end_tests(angel_mazo_propio).
